@@ -8,7 +8,7 @@ Matthew D. Hoffman, Andrew Gelman
 2. `A Conceptual Introduction to Hamiltonian Monte Carlo`, [arxiv](https://arxiv.org/abs/1701.02434.pdf) <br/>
 Michael Betancourt
 
-### Recursive NUTS
+## Recursive NUTS
 
 Different from HMC which we know about the number of leapfrog/verlet steps at the beginning of each trajectory, we don't know how far (or how many number of leapfrog steps) we will go with NUTS. We will keep moving as far as we can until a `turning` condition happens (indeed, there are two more conditions: we are going too far and the energy is diverging, but we will skip discussing about those conditions because it is easy to check). While moving, we are constructing a binary tree which keeps track of all information we need: information of left leaf, right leaf, and a proposal for next sampling step. The following figure from reference [1] nicely illustrates about this process.
 
@@ -25,7 +25,7 @@ The algorithm works as follows:
 
 By using recursion together with a clever transition kernel (which governs the probability to accept a proposal from the build process, see more at section A.3 of reference 2) from authors of NUTS, the memory requirement is `O(d)`, where `d` is the depth of subtree. This is very effective given that to build that subtree, we have moved by `2^d` steps.
 
-### Iterative NUTS
+## Iterative NUTS
 
 In this section, we will illustrate how to build a subtree with depth 4 iteratively (instead of using recursion as above). This means we want to construct 16 nodes (numbered from `0 -> 15`) for the tree. Instead of recursively build subtrees `0 -> 7` and `8 -> 15`, we iteratively go straight from `0` to `15` but will stop when `turning` condition happens. The trickiest parts are:
 1. Decide a stopping condition which is equivalent to the recursive algorithm.
@@ -35,17 +35,40 @@ For example, at node 3, we need to check the turning conditions for the followin
 
 ![subtree](https://lh3.googleusercontent.com/cup7RaL1Phpb3nAcRBgDR-XqAwQwc1jLwyrKDmZTZ0LFg_lKjTyMDxh9WIMqBWX6nkCSu80fgKdv9NUHEbrZKmumqeUHNBv-H1KhZMrew2CDllgpGxXRkwMbQSV-r8lInrH9XPMgCvD661J5_-7MQZyc1Xs3gmXhjOAgEfMHK-i9Bl7e1gbNEkhJZMs2FDjLybQ1z7vD7wYKCoXEwBysHsjl-4Dzh1PKSbZaSEN8VBYuup5y31hwWZnWU0q9zW4HIUzqn8Q-vD0qefYoJjo6c3tTkFaYBBUJYmMAnN0h-YEMnHY1qoQ1qy0GMPL8qxKoJi89K9SDK41mSd82pSKu-ON0Zu7D6aOGOxGtoOQ8DNCKKwv-EETN9Vg9m6waHeG0ycYTw22p8P1-D0ZDxNtgpb4twhy16HCGP5AIzU1A8WeXrz1XeHsj4CAAJM2TzDKo8YtLnF1O3EJxZ66618O7E6E3sD5Cec90fa2r3z2kfnYyJ91NG1EWoVgg6sMfIcF6JuRXrbcsjd6l5InUyhB6gz6cm8TlzquNzXc3mEtqTnA_ejvvrHFr-ZC9KRNrFgBntvbkCzas4Fd7lkoHcMIsv-EwhoAIQPOGHFmwleIpdmMJTJiaEphBWV6U7ehrg4VQz-c3x3naBOlOoP9XTHGWsfI8nrAbHTg=w1694-h978-no)
 
-The first case requires us store information at nodes 0, 2. The second case requires us store information at nodes 0, 4, 6. The forth case requires us store information at node 12. The number of nodes which we need to store will dynamically change when we move. But the maximum number will be 4, which is the depth of the subtree we need to build. This largest memory to store happens at node 17, where we need to check the turning conditions for trees: `0 -> 17`, `8 -> 17`, `14 -> 17`, `16 -> 17`.
+The first case requires us store information at nodes 0, 2. The second case requires us store information at nodes 0, 4, 6. The forth case requires us store information at node 12. The number of nodes which we need to store will dynamically change when we move. But the maximum number will be 4, which is the depth of the subtree we need to build. This largest memory to store happens at node 15, where we need to check the turning conditions for trees: `0 -> 7`, `8 -> 15`, `12 -> 15`, `14 -> 15`.
 
-The whole process works as follows
+First, we create a storage `R[4]` to store information. Then, the whole process works as follows
++ Step 0: `R[0] = node_0`
++ Step 1: check turning condition of `R[0]` (or `node_0`) and `node_1`
++ Step 2: `R[1] = node_2`
++ Step 3: check turning condition of `R[0]` and `node_3`, `R[1]` and `node_3`
++ Step 4: `R[1] = node_4` (we update at index 1 because `node_2` is no longer needed for further process)
++ Step 5: check turning condition of `R[1]` and `node_5` (though it is reasonable, we won't check turning condition of `R[0]` and `node_5`; the reason is to to make it equivalent to recursive algorithm)
++ Step 6: `R[2] = node_6`
++ Step 7: check turning condition of `R[0]` and `node_7`, `R[1]` and `node_7`, `R[2]` and `node_7`
++ Step 8: `R[1] = node_8`
++ Step 9: check turning condition of `R[1]` and `node_9`
++ Step 10: `R[2] = node_10`
++ Step 11: check turning condition of `R[1]` and `node_11`, `R[2]` and `node_11`
++ Step 12: `R[2] = node_12`
++ Step 13: check turning condition of `R[2]` and `node_13`
++ Step 14: `R[3] = node_14`
++ Step 15: check turning condition of `R[0]` and `node_15`, `R[1]` and `node_15`, `R[2]` and `node_15`, `R[3]` and `node_15`
 
-Step 0: R[0, :] = r_0
-            Step 1: check turning condition of R[0, :] and r_1
-            Step 2: R[1:, :] = r_2
-            Step 3: check turning condition of R[0, :] and r_3, R[1, :] and r_3
-            Step 4: R[1:, :] = r_4 (important: update at index 1)
-            Step 5: check turning condition of R[1, :] and r_5 (not R[0, :] and r_5?)
-            Step 6: R[2:, :] = r_6
-            Step 7: check turning condition of R[0, :] and r_7, R[1, :] and r_7, R[2, :] and r_7
-        Note that at step 5, we can check the turning condition of R[0, :] and r_5, and if it happens, we can stop there. This is unable to check using recursive method but is doable with the above iterative scheme. But let's concern about it later.
-        Given an odd step index i, which indices of R is required to check for turning condition? This is a function: min(f(i)) = ..., max(f(i)) = int(log2(i+1)) - 1 (to be updated).
+In summary, at the even step, we update the storage and at the odd step, we verify the turning condition. If the turning condition is matched, we stop. Otherwise, we go for the next step.
+
+Now, we'll discuss about two technical points of iterative scheme:
++ At even steps, which index of the memory we need to update?
++ At odd steps, which portion of the memory we need to check for turning condition with the current node?
+
+Though it seems a bit tricky, things will be easier to see when we look at the binary representation of node indices. A node 7 has binary representation is 111, which corresponds to the right leaves of trees with depths 1, 2, 3. A node 12 has binary representation is 1100, which corresponds to the left leaf of a tree with depth 1, left leaf of a tree with depth 2, right leaf of a tree with depth 3, right leaf of a tree with depth 4. In summary, 1 at position `i` (counted from right to left in binary representation) corresponds to the right leaf of a tree with depth i; 0 at position `i` corresponds to the left leaf.
+
+**Even step:** The mapping from node index (presented in binary representation) to memory index is: `0=0 -> 0`, `2=10 -> 1`, `4=100 -> 1`, `6=110 -> 2`, `8=1000 -> 1`, `10=1010 -> 2`, `12=1100 -> 2`, `14=1110 -> 3`. We can see that the memory index we need to update is the number of 1 in binary form of node index. So we can use [bitcount](https://en.wikipedia.org/wiki/Hamming_weight) algorithm to calculate the node index: `R_idx = bitcount(node_idx)`.
+
+**Odd step:** We need to decide `idx_min` and `idx_max` of the memory so that we'll check the turning condition for all indices from `idx_min` and `idx_max` w.r.t. the current node.
++ `idx_max` is the node index which we have updated in the previous even step. So assume we are at node `9=1001`, `idx_max = bitcount(1001 - 1) = bitcount(100) = 1`. In other words, we count the number of 1 except the last one in binary form.
++ Instead of calculating `idx_min` directly, we will calculate the number of indices we need to check turning condition, which is to compute `num_idxs = idx_max - idx_min + 1`. The mapping from node index (presented in binary representation) to `num_idxs` is: `1=1 -> 1`, `3=11 -> 2`, `5=101 -> 1`, `7=111 -> 3`, `9=1001 -> 1`, `11=1011 -> 2`, `13=1101 -> 1`, `15=1111 -> 4`. We can see that `num_idxs` is the number of contiguous last non-zero bits of the binary form (which is the contiguous right leaves of subtrees in the whole binary tree).
+
+#### Conclusion
+
+By resolving the above two technical points, we have succeeded in converting recursive nature of NUTS to an iterative one. The iterative scheme allows us more control on the process (e.g. it might allow us adding more stopping condition to the scheme). But that's for future research!

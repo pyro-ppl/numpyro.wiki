@@ -12,7 +12,7 @@ Michael Betancourt
 
 While for HMC, we know the number of leapfrog/verlet steps at the beginning of each trajectory, we don't know how far (or how many number of leapfrog steps) we will go with NUTS. We will keep moving as far as we can until a `turning` condition happens (indeed, there are two more conditions: we are going too far and the energy is diverging, but we will skip the discussion about those conditions because they are easy to check). While moving, we are constructing a binary tree which keeps track of all information we need: information of the left leaf, right leaf, and a proposal for the next sampling step. The following figure from reference [1] nicely illustrates this process.
 
-![binary tree](https://lh3.googleusercontent.com/aBGrSAEjQWcuC9SZRVbz4JIuHvzABVQuccTvNVQfmMIWX9nP2DLvo6wXt-nNv7Azhfo3tOVx-GqaptKmtWehmB4BA_04uvOB6Wlx4llLxv8c0pVh9KwWv2ipNeHEpgK-mh52IYj6wrR_Q9duH58pTpO_r4snyuNC3TVmguoagIs4AzBnHKVuxRp2fun7FQWB-JUzH8JCAwu743GDMHyujMJ7LX17fHg96VI_7xqWPdqDllve-9iC5ZOgQgi6eeOwwV5ri7haPH9nABgK8EAiAt12poksRQ-dezuXu8vvVMDxPkTlSwMuLrnUZXs26YSCGO9ykRzxCFdpulAiyV3oRAPy1wiowacwTT9h6c0Rdk4zouHsb8rtO5cf6KbgXOmFZYziZaQnGDTgVPcH2i9QHDTV-x6bBepEB0FFTs4Z6FAx14q0SM4JX-RUsJWCD5eNOY5E0z1bz7_-r41eq3fM7O8hSZK2AqbNIIYWvoZfusXTOCmzzD8sN7QiBdxEkPvtj4LTh8bQdF07koOrd-pbfNA9vRcRs3Ldds4iTtK_Nz51OfanfGgoE34-SKFq4dWXbqnHMFMoZp7xeWb5e52NiSWmAIYqFIXC3KB5ubwEibKVx8joKLFaY2TxBjplwdIZZ1wuH0_4D7yBe7oiwhoPxJ1NY-JlWhY=w952-h709-no)
+<img src="https://i.ibb.co/TBmz9xP/binary-tree.png" alt="binary-tree" border="0" width="900" align="middle">
 
 The algorithm works as follows:
 + We start with a node called a `basetree`.
@@ -33,7 +33,7 @@ In this section, we will illustrate how to build a subtree with depth 4 iterativ
 
 For example, at node 3, we need to check the turning conditions for the following trees: `0 -> 3`, `2 -> 3`. At node 7, we check the turning conditions for the following trees: `0 -> 7`, `4 -> 7`, `6 -> 7`. At node 12, we don't need to check the turning condition. But at node 13, we need to check the turning condition of the tree `12->13`. It is helpful to draw the binary tree and track down the process.
 
-![subtree](https://lh3.googleusercontent.com/cup7RaL1Phpb3nAcRBgDR-XqAwQwc1jLwyrKDmZTZ0LFg_lKjTyMDxh9WIMqBWX6nkCSu80fgKdv9NUHEbrZKmumqeUHNBv-H1KhZMrew2CDllgpGxXRkwMbQSV-r8lInrH9XPMgCvD661J5_-7MQZyc1Xs3gmXhjOAgEfMHK-i9Bl7e1gbNEkhJZMs2FDjLybQ1z7vD7wYKCoXEwBysHsjl-4Dzh1PKSbZaSEN8VBYuup5y31hwWZnWU0q9zW4HIUzqn8Q-vD0qefYoJjo6c3tTkFaYBBUJYmMAnN0h-YEMnHY1qoQ1qy0GMPL8qxKoJi89K9SDK41mSd82pSKu-ON0Zu7D6aOGOxGtoOQ8DNCKKwv-EETN9Vg9m6waHeG0ycYTw22p8P1-D0ZDxNtgpb4twhy16HCGP5AIzU1A8WeXrz1XeHsj4CAAJM2TzDKo8YtLnF1O3EJxZ66618O7E6E3sD5Cec90fa2r3z2kfnYyJ91NG1EWoVgg6sMfIcF6JuRXrbcsjd6l5InUyhB6gz6cm8TlzquNzXc3mEtqTnA_ejvvrHFr-ZC9KRNrFgBntvbkCzas4Fd7lkoHcMIsv-EwhoAIQPOGHFmwleIpdmMJTJiaEphBWV6U7ehrg4VQz-c3x3naBOlOoP9XTHGWsfI8nrAbHTg=w1694-h978-no)
+<img src="https://i.ibb.co/C83BPCR/subtree.png" alt="subtree" border="0" width="900" align="middle">
 
 The first case requires to store information at nodes 0, 2. The second case requires to store information at nodes 0, 4, 6. The forth case requires to store information at node 12. The number of nodes which we need to store will dynamically change when we move. But the maximum number will be 4, which is the depth of the subtree we need to build. This maximum is attained at node 15, where we need to check the turning conditions for trees: `0 -> 15`, `8 -> 15`, `12 -> 15`, `14 -> 15`.
 
